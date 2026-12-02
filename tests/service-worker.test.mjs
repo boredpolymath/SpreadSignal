@@ -27,6 +27,9 @@ test('worker confines cache reads, writes, and cleanup to its own app', async ()
       addEventListener: (event, listener) => listeners.set(event, listener),
     },
     URL,
+    Request: class ScopedRequest extends Request {
+      constructor(input, options) { super(new URL(input, scope), options); }
+    },
     Response,
     fetch: async () => {
       if (!online) throw Error('Offline');
