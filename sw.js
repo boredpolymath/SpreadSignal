@@ -1,13 +1,41 @@
-const CACHE = "spreadsignal-v47";
+const SCOPE = self.registration.scope;
+const CACHE_PREFIX = 'spreadsignal:' + SCOPE + ':';
+const CACHE = CACHE_PREFIX + 'v48';
 const ASSETS = ["./", "./index.html", "./styles.css", "./data-service.js", "./app.js", "./manifest.webmanifest", "./icon.svg", "./icon-180.png", "./icon-192.png", "./icon-512.png", "./spreadsignal-lockup.svg"];
-self.addEventListener("install", event => event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting())));
-self.addEventListener("activate", event => event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key !== CACHE).map(key => caches.delete(key)))).then(() => self.clients.claim())));
-self.addEventListener("fetch", event => {
-  if (event.request.method !== "GET") return;
-  const isAppShell = event.request.mode === "navigate" || ASSETS.some(asset => new URL(asset, self.location).pathname === new URL(event.request.url).pathname);
-  if (isAppShell) {
-    event.respondWith(fetch(event.request).then(response => { const copy = response.clone(); caches.open(CACHE).then(cache => cache.put(event.request, copy)); return response; }).catch(() => caches.match(event.request).then(cached => cached || caches.match("./index.html"))));
-    return;
-  }
-  event.respondWith(caches.match(event.request).then(cached => cached || fetch(event.request)));
+const cacheableFiles = new Set([...ASSETS, "./data/cdc-wastewater.json"]
+  .map(asset => new URL(asset, SCOPE).href));
+
+self.addEventListener('install', event => event.waitUntil(
+  caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting())
+));
+
+self.addEventListener('activate', event => event.waitUntil((async () => {
+  const keys = await caches.keys();
+  await Promise.all(keys.filter(key => key.startsWith(CACHE_PREFIX) && key !== CACHE)
+    .map(key => caches.delete(key)));
+  await self.clients.claim();
+})()));
+
+self.addEventListener('fetch', event => {
+  const { request } = event;
+  if (request.method !== 'GET' || !request.url.startsWith(SCOPE)) return;
+  const isNavigation = request.mode === 'navigate';
+  if (!isNavigation && !cacheableFiles.has(request.url)) return;
+
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    let response;
+    try {
+      response = await fetch(request);
+    } catch {
+      const cached = await cache.match(request);
+      if (cached) return cached;
+      if (isNavigation) return (await cache.match('./index.html')) || Response.error();
+      return Response.error();
+    }
+    if (response.ok && !response.redirected && cacheableFiles.has(request.url)) {
+      await cache.put(request, response.clone()).catch(() => {});
+    }
+    return response;
+  })());
 });
