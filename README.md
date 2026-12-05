@@ -31,7 +31,7 @@ SpreadSignal organizes outbreak intelligence as a practical workflow:
 
 SpreadSignal currently presents live, weekly CDC National Wastewater Surveillance System data for **COVID-19, Influenza A, and RSV** at U.S. national and state level. It intentionally does not list pathogens without an available, comparable public source in this release.
 
-The dashboard and state comparison use the CDC wastewater viral activity dataset directly in the browser. Values may be revised by the source; reporting-site counts describe contributing sites, not population coverage. When the source cannot be reached or does not provide enough comparable data, SpreadSignal shows an unavailable state rather than substitute figures.
+The dashboard and state comparison use the CDC wastewater viral activity dataset directly in the browser. Values may be revised by the source; reporting-site counts describe contributing sites, not population coverage. When the live source cannot be reached, SpreadSignal labels the results from its weekly snapshot. The installable app caches a copy of that snapshot on the first successful visit. Selections with too few comparable weeks show an unavailable state.
 
 Read [DATA_SOURCES.md](DATA_SOURCES.md) before relying on the data. SpreadSignal is not medical advice, a diagnosis, or a forecast.
 

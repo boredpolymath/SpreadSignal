@@ -1,9 +1,8 @@
 const SCOPE = self.registration.scope;
 const CACHE_PREFIX = 'spreadsignal:' + SCOPE + ':';
-const CACHE = CACHE_PREFIX + 'v50';
-const ASSETS = ["./", "./index.html", "./styles.css", "./data-service.js", "./app.js", "./manifest.webmanifest", "./icon.svg", "./icon-180.png", "./icon-192.png", "./icon-512.png", "./spreadsignal-lockup.svg"];
-const cacheableFiles = new Set([...ASSETS, "./data/cdc-wastewater.json"]
-  .map(asset => new URL(asset, SCOPE).href));
+const CACHE = CACHE_PREFIX + 'v51';
+const ASSETS = ["./", "./index.html", "./styles.css", "./data-service.js", "./app.js", "./manifest.webmanifest", "./icon.svg", "./icon-180.png", "./icon-192.png", "./icon-512.png", "./spreadsignal-lockup.svg", "./data/cdc-wastewater.json"];
+const cacheableFiles = new Set(ASSETS.map(asset => new URL(asset, SCOPE).href));
 
 self.addEventListener('install', event => event.waitUntil(
   caches.open(CACHE).then(cache => cache.addAll(ASSETS.map(asset => new Request(asset, { cache: 'reload' })))).then(() => self.skipWaiting())

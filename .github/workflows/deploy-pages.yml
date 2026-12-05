@@ -7,6 +7,7 @@ on:
   workflow_run:
     workflows: ["Refresh CDC wastewater data"]
     types: [completed]
+    branches: [main]
 
 permissions:
   contents: read
@@ -19,7 +20,7 @@ concurrency:
 
 jobs:
   deploy:
-    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
+    if: ${{ github.ref == 'refs/heads/main' && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success') }}
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -30,9 +31,14 @@ jobs:
           ref: main
       - name: Verify offline cache isolation
         run: node --test tests/service-worker.test.mjs
+      - name: Stage public app
+        run: |
+          mkdir _site
+          cp index.html styles.css app.js data-service.js sw.js manifest.webmanifest icon*.png icon.svg spreadsignal-lockup.svg LICENSE DATA_SOURCES.md PRIVACY.md ACCESSIBILITY.md SUPPORT.md _site/
+          cp -R assets data _site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: .
+          path: _site
       - id: deployment
         uses: actions/deploy-pages@v4
