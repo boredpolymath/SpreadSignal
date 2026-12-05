@@ -73,6 +73,7 @@ test('worker confines cache reads, writes, and cleanup to its own app', async ()
   assert.equal(request(siblingUrl), undefined);
   assert.equal(request('https://example.test/'), undefined);
   assert.equal(await (await request(scope + 'index.html')).text(), 'APP SHELL');
+  assert.equal(await (await request(scope + 'data/cdc-wastewater.json', 'same-origin')).text(), 'APP SHELL');
   const cache = [...caches.entries()].find(([key]) => key.startsWith(prefix))[1];
   cache.clear();
   assert.equal((await request(scope + 'index.html')).type, 'error', 'Worker served content from a sibling cache');
