@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en">
   <head>
+  <meta http-equiv="Content-Security-Policy" content="frame-src https://boredpolymath-analytics-bridge.boredpolymathstudios.chatgpt.site">
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#282828" />
@@ -13,7 +14,9 @@
     <meta name="apple-mobile-web-app-title" content="SpreadSignal" />
     <link rel="stylesheet" href="styles.css" />
     <title>SpreadSignal</title>
-  </head>
+    <link rel="stylesheet" href="./analytics.css">
+  <script src="./analytics.js" data-app="SpreadSignal" data-bridge-url="https://boredpolymath-analytics-bridge.boredpolymathstudios.chatgpt.site/gtm-bridge" defer></script>
+</head>
   <body>
     <a class="skip-link" href="#main">Skip to workspace</a>
     <aside class="sidebar" aria-label="Primary navigation">

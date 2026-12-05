@@ -31,7 +31,7 @@ jobs:
       - name: Stage public app
         run: |
           mkdir _site
-          cp index.html styles.css app.js data-service.js sw.js manifest.webmanifest icon*.png icon.svg spreadsignal-lockup.svg LICENSE DATA_SOURCES.md PRIVACY.md ACCESSIBILITY.md SUPPORT.md _site/
+          cp index.html analytics.js analytics.css styles.css app.js data-service.js sw.js manifest.webmanifest icon*.png icon.svg spreadsignal-lockup.svg LICENSE DATA_SOURCES.md PRIVACY.md ACCESSIBILITY.md SUPPORT.md _site/
           cp -R assets data _site/
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
