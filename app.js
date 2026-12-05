@@ -3,7 +3,14 @@ const $$ = (s, root = document) => [...root.querySelectorAll(s)];
 const supportedRegions = ["United States", "Alabama", "Alaska", "Arizona", "Arkansas", "California", "Colorado", "Connecticut", "Delaware", "Florida", "Georgia", "Hawaii", "Idaho", "Illinois", "Indiana", "Iowa", "Kansas", "Kentucky", "Louisiana", "Maine", "Maryland", "Massachusetts", "Michigan", "Minnesota", "Mississippi", "Missouri", "Montana", "Nebraska", "Nevada", "New Hampshire", "New Jersey", "New Mexico", "New York", "North Carolina", "North Dakota", "Ohio", "Oklahoma", "Oregon", "Pennsylvania", "Rhode Island", "South Carolina", "South Dakota", "Tennessee", "Texas", "Utah", "Vermont", "Virginia", "Washington", "West Virginia", "Wisconsin", "Wyoming"];
 $$('[data-region-select]').forEach(select => { const regions = select.hasAttribute("data-state-only") ? supportedRegions.slice(1) : supportedRegions; select.innerHTML = regions.map(region => `<option value="${region}">${region}</option>`).join(""); select.value = select.dataset.default || regions[0]; });
 const modal = $("#modal"), backdrop = $("#modalBackdrop"), modalContent = $("#modalContent");
-function openModal(title, html) { modalContent.innerHTML = `<h2 class="modal-title">${title}</h2><div class="modal-copy">${html}</div>`; backdrop.hidden = false; modal.showModal(); }
+const htmlEntities = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, character => htmlEntities[character]);
+function openModal(title, html) {
+  modalContent.innerHTML = `<h2 class="modal-title"></h2><div class="modal-copy">${html}</div>`;
+  $(".modal-title", modalContent).textContent = title;
+  backdrop.hidden = false;
+  modal.showModal();
+}
 function closeModal() { modal.close(); backdrop.hidden = true; }
 function toast(message) { const el = $("#toast"); el.textContent = message; el.classList.add("show"); setTimeout(() => el.classList.remove("show"), 2600); }
 function showView(id) {
@@ -54,11 +61,17 @@ function setLiveUnavailable(message) {
   $("#datasetStatus").textContent = "Source unavailable"; $("#datasetUpdated").textContent = "No cached or fallback data shown";
   $("#connectionText").textContent = "Source unavailable"; $("#lastSync").textContent = "Try again later";
   $("#wastewaterMetricValue").textContent = "—"; $("#wastewaterMetricUnit").textContent = "no estimate";
-  $("#wastewaterTrend").innerHTML = `Unavailable <span>${message}</span>`;
+  const trendDetail = document.createElement("span");
+  trendDetail.textContent = message;
+  $("#wastewaterTrend").replaceChildren("Unavailable ", trendDetail);
   $("#reportingSites").textContent = "—"; $("#coverageTrend").innerHTML = "Unavailable <span>CDC source could not be reached</span>";
   $("#latestWeek").textContent = "—"; $("#sourceTrend").innerHTML = "Unavailable <span>No substitute data are shown</span>";
   $("#chartUnavailable").hidden = false; $(".chart-wrap").classList.add("is-unavailable"); $(".chart-legend").classList.add("is-unavailable");
-  $("#chartUnavailable").innerHTML = `<b>Live data unavailable</b><span>${message}. SpreadSignal does not replace a failed source with fallback values.</span>`;
+  const unavailableTitle = document.createElement("b");
+  unavailableTitle.textContent = "Live data unavailable";
+  const unavailableDetail = document.createElement("span");
+  unavailableDetail.textContent = `${message}. No data are displayed for the current selection.`;
+  $("#chartUnavailable").replaceChildren(unavailableTitle, unavailableDetail);
   $("#chartDateRange").textContent = "No live date range available";
 }
 
@@ -69,6 +82,7 @@ function setLiveLoading() {
 
 async function loadLiveData() {
   const requestId = ++liveRequestId;
+  activeSeries = [];
   const region = $("#regionSelect").value, pathogen = $("#pathogenSelect").value;
   $("#regionTitle").textContent = region; $("#datasetStatus").textContent = "Refreshing CDC data"; $("#datasetUpdated").textContent = `Loading ${rangeLabels[activeRange]} of weekly records`;
   $("#connectionText").textContent = "Refreshing source"; setLiveLoading();
@@ -207,20 +221,20 @@ async function runComparison() {
 }
 $("#interpretationButton").addEventListener("click", () => openModal("How to read this dashboard", `<p><strong>Observed</strong> means a source reported a measurement. It does not establish why it changed or what will happen next.</p><ul><li>Compare values only when the unit and reporting period are compatible.</li><li>Check age, coverage, and method before interpreting an apparent change.</li><li>Forecasts, when available, will use distinct labels.</li></ul>`));
 $("#qualityButton").addEventListener("click", () => openModal("Quality notes", `<p class="modal-label">CDC WASTEWATER ACTIVITY</p><p><strong>Coverage:</strong> the reporting-site count shown on the dashboard identifies contributing sites for the latest weekly estimate. It is not a population-coverage measure.</p><p><strong>Comparability:</strong> compare only the same selected pathogen and overlapping reporting weeks.</p><p><strong>Freshness:</strong> CDC updates this source weekly, and historical values may be revised.</p>`));
-$("#metadataButton").addEventListener("click", () => openModal("Dataset metadata", `<p><strong>Provider:</strong> Centers for Disease Control and Prevention National Wastewater Surveillance System.</p><p><strong>Indicator:</strong> Weekly wastewater viral activity level for ${$("#pathogenSelect").value}.</p><p><strong>Aggregation:</strong> SpreadSignal requests a weekly median across the CDC-reported sites for the selected state or the United States.</p><p><strong>Coverage:</strong> reporting-site count is shown with every latest estimate; it is not a population-coverage estimate.</p><p><a href="${window.SpreadSignalData.sourceUrl}" target="_blank" rel="noreferrer">Open the CDC dataset</a></p>`));
+$("#metadataButton").addEventListener("click", () => openModal("Dataset metadata", `<p><strong>Provider:</strong> Centers for Disease Control and Prevention National Wastewater Surveillance System.</p><p><strong>Indicator:</strong> Weekly wastewater viral activity level for ${escapeHtml($("#pathogenSelect").value)}.</p><p><strong>Aggregation:</strong> SpreadSignal requests a weekly median across the CDC-reported sites for the selected state or the United States.</p><p><strong>Coverage:</strong> reporting-site count is shown with every latest estimate; it is not a population-coverage estimate.</p><p><a href="${window.SpreadSignalData.sourceUrl}" target="_blank" rel="noreferrer">Open the CDC dataset</a></p>`));
 $("#sourceLink").addEventListener("click", () => showView("sources"));
 $("#compareButton").addEventListener("click", () => { showView("explore"); });
 $("#runCompare").addEventListener("click", runComparison);
 $("#aboutButton").addEventListener("click", () => openModal("About SpreadSignal", `<p>SpreadSignal is a public, source-linked workspace for reading U.S. outbreak surveillance signals with their limitations in view.</p><p>This release includes CDC wastewater activity, hospital admissions, emergency-department activity, and provisional reported cases. It is not medical advice, a diagnosis, or a forecast.</p>`));
 $("#closeModal").addEventListener("click", closeModal); backdrop.addEventListener("click", closeModal);
 $("#exportButton").addEventListener("click", () => { if (!activeSeries.length) { toast("Live data is not available to export"); return; } const rows = ["pathogen,region,week_end,viral_activity_level,reporting_sites,source", ...activeSeries.map(row => [$("#pathogenSelect").value, $("#regionSelect").value, row.weekEnd, row.value, row.sites, "CDC National Wastewater Surveillance System"].map(value => `\"${String(value).replace(/\"/g, "\"\"")}\"`).join(","))]; const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([rows.join("\n")], {type:"text/csv"})); a.download = "spreadsignal-cdc-wastewater.csv"; a.click(); URL.revokeObjectURL(a.href); toast("CDC source data exported"); });
-$$('.definition').forEach(button => button.addEventListener('click', () => openModal("Indicator definition", `<p><strong>${$("#chartHeading").textContent}</strong></p><p>This view displays a CDC weekly wastewater viral activity level. It is a community-level surveillance signal, not a diagnosis, individual risk measure, or forecast.</p>`)));
+$$('.definition').forEach(button => button.addEventListener('click', () => openModal("Indicator definition", `<p><strong>${escapeHtml($("#chartHeading").textContent)}</strong></p><p>This view displays a CDC weekly wastewater viral activity level. It is a community-level surveillance signal, not a diagnosis, individual risk measure, or forecast.</p>`)));
 $("#reviewSourceButton").addEventListener("click", () => showView("dashboard"));
 const thresholdLabels = {1:"One weekly increase",2:"Two consecutive weekly increases",3:"Three consecutive weekly increases"};
 $("#thresholdRange").addEventListener("input", e => { $("#thresholdLabel").textContent = thresholdLabels[e.target.value]; });
 function planValues() { return { org: $("#orgName").value.trim() || "Unnamed organization", owner: $("#planOwner").value.trim() || "No owner assigned", scenario: $("#scenarioSelect").value, threshold: $("#thresholdLabel").textContent, actions: $$(".action-option input:checked").map(x => x.value) }; }
-$("#previewPlan").addEventListener("click", () => { const p = planValues(); const actions = p.actions.length ? `<ul>${p.actions.map(a => `<li>${a}</li>`).join("")}</ul>` : "<p>No preparedness actions selected.</p>"; openModal("Preparedness plan preview", `<p class="modal-label">DRAFT · HUMAN APPROVAL REQUIRED</p><p><strong>${p.org}</strong><br>${p.scenario}</p><p><strong>Review threshold:</strong> ${p.threshold}<br><strong>Plan owner:</strong> ${p.owner}</p><p><strong>Selected actions</strong></p>${actions}<p>This is an organizational planning aid, not medical advice or an automatic response trigger.</p>`); });
-$("#approvePlan").addEventListener("click", () => { const p = planValues(); if (p.owner === "No owner assigned") { toast("Add a plan owner before marking the plan reviewed"); $("#planOwner").focus(); return; } const content = ["SPREADSIGNAL — PREPAREDNESS PLAN", "", `Organization: ${p.org}`, `Scenario: ${p.scenario}`, `Review threshold: ${p.threshold}`, `Plan owner: ${p.owner}`, "Status: Human reviewed", "", "Selected actions:", ...p.actions.map(a => `- ${a}`), "", "Note: This is an organizational planning aid. It is not medical advice and does not trigger actions automatically."].join("\n"); const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([content],{type:"text/plain"})); a.download="preparedness-plan.txt"; a.click(); URL.revokeObjectURL(a.href); $("#planStatus").textContent="Reviewed · export created"; $("#planSummary").textContent=`${p.owner} reviewed this plan for ${p.org}.`; toast("Human-reviewed plan exported"); });
+$("#previewPlan").addEventListener("click", () => { const p = planValues(); const actions = p.actions.length ? `<ul>${p.actions.map(a => `<li>${escapeHtml(a)}</li>`).join("")}</ul>` : "<p>No preparedness actions selected.</p>"; openModal("Preparedness plan preview", `<p class="modal-label">DRAFT · HUMAN APPROVAL REQUIRED</p><p><strong>${escapeHtml(p.org)}</strong><br>${escapeHtml(p.scenario)}</p><p><strong>Review threshold:</strong> ${escapeHtml(p.threshold)}<br><strong>Plan owner:</strong> ${escapeHtml(p.owner)}</p><p><strong>Selected actions</strong></p>${actions}<p>This is an organizational planning aid, not medical advice or an automatic response trigger.</p>`); });
+$("#approvePlan").addEventListener("click", () => { const p = planValues(); if (p.owner === "No owner assigned") { toast("Add a plan owner before marking the plan reviewed"); $("#planOwner").focus(); return; } const content = ["SPREADSIGNAL — PREPAREDNESS PLAN", "", `Organization: ${escapeHtml(p.org)}`, `Scenario: ${escapeHtml(p.scenario)}`, `Review threshold: ${escapeHtml(p.threshold)}`, `Plan owner: ${escapeHtml(p.owner)}`, "Status: Human reviewed", "", "Selected actions:", ...p.actions.map(a => `- ${a}`), "", "Note: This is an organizational planning aid. It is not medical advice and does not trigger actions automatically."].join("\n"); const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([content],{type:"text/plain"})); a.download="preparedness-plan.txt"; a.click(); URL.revokeObjectURL(a.href); $("#planStatus").textContent="Reviewed · export created"; $("#planSummary").textContent=`${escapeHtml(p.owner)} reviewed this plan for ${escapeHtml(p.org)}.`; toast("Human-reviewed plan exported"); });
 $("#loadPlan").addEventListener("click", () => { $("#orgName").value="Northside Community Center"; $("#planOwner").value="Operations director"; $("#scenarioSelect").value="Prepare for sustained indicator increase"; $("#thresholdRange").value=2; $("#thresholdLabel").textContent=thresholdLabels[2]; $$(".action-option input").forEach((x,i)=>x.checked=i<3); toast("Sample preparedness plan loaded"); });
 loadLiveData();
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});

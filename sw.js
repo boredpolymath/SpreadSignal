@@ -1,6 +1,6 @@
 const SCOPE = self.registration.scope;
 const CACHE_PREFIX = 'spreadsignal:' + SCOPE + ':';
-const CACHE = CACHE_PREFIX + 'v51';
+const CACHE = CACHE_PREFIX + 'v52';
 const ASSETS = ["./", "./index.html", "./styles.css", "./data-service.js", "./app.js", "./manifest.webmanifest", "./icon.svg", "./icon-180.png", "./icon-192.png", "./icon-512.png", "./spreadsignal-lockup.svg", "./data/cdc-wastewater.json"];
 const cacheableFiles = new Set(ASSETS.map(asset => new URL(asset, SCOPE).href));
 
